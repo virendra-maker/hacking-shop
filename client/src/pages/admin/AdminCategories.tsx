@@ -1,0 +1,251 @@
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Link } from "wouter";
+import { Shield, LogOut, ShoppingBag, Edit, Trash2, Plus } from "lucide-react";
+import { useState, useEffect } from "react";
+
+export default function AdminCategories() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    icon: "📦",
+    description: ""
+  });
+
+  useEffect(() => {
+    const auth = localStorage.getItem("adminAuth");
+    if (!auth) {
+      window.location.href = "/admin/login";
+      return;
+    }
+    setIsAuthenticated(true);
+
+    const stored = localStorage.getItem("adminCategories");
+    if (stored) {
+      setCategories(JSON.parse(stored));
+    } else {
+      const defaults = [
+        { id: 1, name: "Penetration Testing", icon: "⚔️", description: "Tools for penetration testing" },
+        { id: 2, name: "Network Analysis", icon: "📡", description: "Network analysis tools" },
+        { id: 3, name: "Forensics", icon: "🔬", description: "Digital forensics tools" },
+        { id: 4, name: "Web Security", icon: "🔒", description: "Web security tools" },
+      ];
+      setCategories(defaults);
+      localStorage.setItem("adminCategories", JSON.stringify(defaults));
+    }
+  }, []);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value
+    }));
+  };
+
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (editingId) {
+      const updated = categories.map(c =>
+        c.id === editingId ? { ...c, ...formData } : c
+      );
+      setCategories(updated);
+      localStorage.setItem("adminCategories", JSON.stringify(updated));
+      setEditingId(null);
+    } else {
+      const newCategory = {
+        id: Date.now(),
+        ...formData
+      };
+      const updated = [...categories, newCategory];
+      setCategories(updated);
+      localStorage.setItem("adminCategories", JSON.stringify(updated));
+    }
+
+    setFormData({ name: "", icon: "📦", description: "" });
+    setShowForm(false);
+  };
+
+  const handleEdit = (category: any) => {
+    setFormData(category);
+    setEditingId(category.id);
+    setShowForm(true);
+  };
+
+  const handleDelete = (id: number) => {
+    const updated = categories.filter(c => c.id !== id);
+    setCategories(updated);
+    localStorage.setItem("adminCategories", JSON.stringify(updated));
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("adminAuth");
+    window.location.href = "/admin/login";
+  };
+
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900">
+      {/* Navigation */}
+      <nav className="bg-slate-950 border-b border-slate-700 sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
+          <Link href="/" className="flex items-center gap-2 text-white font-bold text-xl hover:text-cyan-400 transition">
+            <Shield className="w-6 h-6 text-cyan-400" />
+            Admin Panel
+          </Link>
+          <button
+            onClick={handleLogout}
+            className="flex items-center gap-2 text-slate-300 hover:text-red-400 transition"
+          >
+            <LogOut className="w-5 h-5" />
+            Logout
+          </button>
+        </div>
+      </nav>
+
+      {/* Sidebar + Content */}
+      <div className="flex">
+        {/* Sidebar */}
+        <aside className="w-64 bg-slate-950 border-r border-slate-700 min-h-screen p-6">
+          <nav className="space-y-4">
+            <Link href="/admin/dashboard">
+              <div className="flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded transition">
+                Dashboard
+              </div>
+            </Link>
+            <Link href="/admin/products">
+              <div className="flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded transition">
+                Products
+              </div>
+            </Link>
+            <Link href="/admin/categories">
+              <div className="flex items-center gap-3 px-4 py-3 bg-cyan-500/20 border border-cyan-500 rounded text-cyan-400 font-semibold">
+                <ShoppingBag className="w-5 h-5" />
+                Categories
+              </div>
+            </Link>
+            <Link href="/admin/orders">
+              <div className="flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded transition">
+                Orders
+              </div>
+            </Link>
+            <Link href="/admin/services">
+              <div className="flex items-center gap-3 px-4 py-3 text-slate-300 hover:bg-slate-800 rounded transition">
+                Services
+              </div>
+            </Link>
+          </nav>
+        </aside>
+
+        {/* Main Content */}
+        <main className="flex-1 p-8">
+          {/* Header */}
+          <div className="flex justify-between items-center mb-8">
+            <div>
+              <h1 className="text-4xl font-bold text-white mb-2">Categories Management</h1>
+              <p className="text-slate-400">Manage product categories</p>
+            </div>
+            <Button
+              onClick={() => {
+                setShowForm(!showForm);
+                setEditingId(null);
+                setFormData({ name: "", icon: "📦", description: "" });
+              }}
+              className="bg-cyan-500 hover:bg-cyan-600"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Category
+            </Button>
+          </div>
+
+          {/* Add/Edit Form */}
+          {showForm && (
+            <Card className="bg-slate-800 border-slate-700 p-6 mb-8">
+              <h2 className="text-2xl font-bold text-white mb-6">
+                {editingId ? "Edit Category" : "Add New Category"}
+              </h2>
+              <form onSubmit={handleAddCategory} className="space-y-4">
+                <input
+                  type="text"
+                  name="name"
+                  placeholder="Category Name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  required
+                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
+                />
+                <input
+                  type="text"
+                  name="icon"
+                  placeholder="Icon/Emoji"
+                  value={formData.icon}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
+                />
+                <textarea
+                  name="description"
+                  placeholder="Description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  className="w-full px-4 py-2 bg-slate-700 border border-slate-600 rounded text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400"
+                  rows={3}
+                />
+                <div className="flex gap-4">
+                  <Button type="submit" className="bg-cyan-500 hover:bg-cyan-600">
+                    {editingId ? "Update Category" : "Add Category"}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={() => {
+                      setShowForm(false);
+                      setEditingId(null);
+                      setFormData({ name: "", icon: "📦", description: "" });
+                    }}
+                    variant="outline"
+                    className="border-slate-600 text-slate-300"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
+          {/* Categories Grid */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {categories.map((category) => (
+              <Card key={category.id} className="bg-slate-800 border-slate-700 p-6">
+                <div className="text-4xl mb-4">{category.icon}</div>
+                <h3 className="text-xl font-bold text-white mb-2">{category.name}</h3>
+                <p className="text-slate-400 text-sm mb-4">{category.description}</p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleEdit(category)}
+                    className="flex-1 p-2 text-blue-400 hover:bg-blue-500/20 rounded transition flex items-center justify-center gap-2"
+                  >
+                    <Edit className="w-4 h-4" />
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => handleDelete(category.id)}
+                    className="flex-1 p-2 text-red-400 hover:bg-red-500/20 rounded transition flex items-center justify-center gap-2"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Delete
+                  </button>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}
